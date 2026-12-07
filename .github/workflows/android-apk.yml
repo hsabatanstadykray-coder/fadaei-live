@@ -1,0 +1,75 @@
+name: Build Fadaei Live APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Validate web app
+        run: |
+          for file in js/*.js sw.js; do node --check "$file"; done
+          test -s assets/data/channels-data.js
+          test -s assets/vendor/hls.min.js
+          test -s assets/vendor/dash.all.min.js
+
+      - name: Build debug APK
+        run: gradle -p android assembleDebug --no-daemon
+
+      - name: Prepare release files
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/fadaei-live-2.0.0.apk
+          zip -rq release/fadaei-live-web.zip \
+            index.html manifest.webmanifest sw.js js assets \
+            -x 'assets/data/channels.json'
+          ls -lh release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fadaei-live-apk
+          path: release/fadaei-live-2.0.0.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish download release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: فضائي — إصدار ${{ github.run_number }}
+          body: |
+            تطبيق **فضائي** للبث المباشر.
+
+            - ملف APK جاهز للتثبيت على أندرويد.
+            - نسخة الويب الكاملة داخل ملف ZIP.
+            - يتضمن 1,460 قناة مدمجة، مع تحديث تلقائي من المصدر.
+          files: |
+            release/fadaei-live-2.0.0.apk
+            release/fadaei-live-web.zip
+          generate_release_notes: true

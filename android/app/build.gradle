@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.fadaei.live'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.fadaei.live'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '2.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packagingOptions {
+        resources { excludes += ['META-INF/*.kotlin_module'] }
+    }
+}
+
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:3.14.9'
+}
+
+// Bundle the web app from the repository root into the Android assets.
+def webAppRoot = rootProject.projectDir.parentFile
+tasks.register('copyWebAssets', Copy) {
+    from(webAppRoot) {
+        include 'index.html', 'manifest.webmanifest', 'sw.js'
+        include 'js/**', 'assets/**'
+        exclude 'android/**', 'tools/**', '.github/**'
+    }
+    into layout.projectDirectory.dir('src/main/assets/www')
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('copyWebAssets') }

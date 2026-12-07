@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#05070b">
+  <meta name="description" content="فضائي — دليل القنوات الفضائية المباشرة مع مشغل احترافي، مفضلة، وبحث سريع.">
+  <meta name="color-scheme" content="dark">
+  <title>فضائي — البث المباشر</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="preload" href="assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-glow ambient-glow-a"></span>
+    <span class="ambient-glow ambient-glow-b"></span>
+    <span class="ambient-grid"></span>
+  </div>
+
+  <div id="boot" class="boot">
+    <div class="boot-mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19a9 9 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.4" fill="currentColor" stroke="none"/><path d="M12 3.2c3.6 0 6.8 1.5 9 3.9l-2 2a10.4 10.4 0 0 0-14 0l-2-2a13.2 13.2 0 0 1 9-3.9Z"/></svg>
+    </div>
+    <div class="boot-name">فضائي</div>
+    <div class="boot-sub">نجهّز دليل القنوات…</div>
+    <div class="boot-bar"><span></span></div>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <a class="brand" href="#/home" data-action="nav" data-screen="home" aria-label="فضائي — الرئيسية">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19a9 9 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.4" fill="currentColor" stroke="none"/><path d="M12 3.2c3.6 0 6.8 1.5 9 3.9l-2 2a10.4 10.4 0 0 0-14 0l-2-2a13.2 13.2 0 0 1 9-3.9Z"/></svg>
+        </span>
+        <span class="brand-copy"><b>فضائي</b><small>Live TV</small></span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="التنقل الرئيسي">
+        <a href="#/home" data-action="nav" data-screen="home" data-nav="home">الرئيسية</a>
+        <a href="#/channels" data-action="nav" data-screen="channels" data-nav="channels">القنوات</a>
+        <a href="#/favorites" data-action="nav" data-screen="favorites" data-nav="favorites">مفضلتي</a>
+        <a href="#/settings" data-action="nav" data-screen="settings" data-nav="settings">الإعدادات</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="source-dot" id="sourceBtn" data-action="refresh" aria-label="تحديث القنوات من المصدر" title="تحديث القنوات">
+          <span class="source-orb"></span>
+          <span class="source-label" id="sourceLabel">محفوظة</span>
+        </button>
+        <button class="icon-btn search-btn" data-action="focus-search" aria-label="بحث">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="view" class="view" tabindex="-1"></main>
+
+    <nav class="bottom-nav" aria-label="التنقل">
+      <a href="#/home" data-action="nav" data-screen="home" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span>الرئيسية</span></a>
+      <a href="#/channels" data-action="nav" data-screen="channels" data-nav="channels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="13.5" rx="3"/><path d="m8 3 4 4 4-4"/></svg><span>القنوات</span></a>
+      <a href="#/favorites" data-action="nav" data-screen="favorites" data-nav="favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span>مفضلتي</span></a>
+      <a href="#/settings" data-action="nav" data-screen="settings" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>الإعدادات</span></a>
+    </nav>
+  </div>
+
+  <div id="playerRoot"></div>
+  <div id="sheetRoot"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><div class="noscript">يتطلب تطبيق فضائي تفعيل JavaScript لعرض القنوات والمشغل.</div></noscript>
+
+  <script src="assets/vendor/hls.min.js"></script>
+  <script src="assets/vendor/dash.all.min.js"></script>
+  <script src="assets/data/channels-data.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

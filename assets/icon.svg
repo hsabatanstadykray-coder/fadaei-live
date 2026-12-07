@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1822"/>
+      <stop offset="1" stop-color="#05070b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="24%" r="55%">
+      <stop offset="0" stop-color="#37e0a2" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#37e0a2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7bf3c8"/>
+      <stop offset="1" stop-color="#22c98d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <g fill="none" stroke="url(#dish)" stroke-linecap="round">
+    <path d="M155 244a141 141 0 0 0 202 0" stroke-width="26" opacity=".95"/>
+    <path d="M104 292a212 212 0 0 0 304 0" stroke-width="24" opacity=".6"/>
+    <path d="M54 340a283 283 0 0 0 404 0" stroke-width="22" opacity=".28"/>
+  </g>
+  <circle cx="256" cy="404" r="27" fill="url(#dish)"/>
+</svg>
