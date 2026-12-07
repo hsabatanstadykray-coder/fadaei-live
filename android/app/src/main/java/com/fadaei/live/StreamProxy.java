@@ -43,7 +43,7 @@ import okhttp3.ResponseBody;
 public final class StreamProxy {
     private static final Pattern URI_ATTR = Pattern.compile("URI=\"([^\"]+)\"");
     private static final String[] SKIP_HEADERS = {
-            "host", "connection", "content-length", "accept-encoding", "transfer-encoding",
+            "connection", "content-length", "accept-encoding", "transfer-encoding",
             "upgrade", "proxy-connection", "keep-alive", "te", "trailer"
     };
 
@@ -112,7 +112,7 @@ public final class StreamProxy {
     /** Register a remote stream and return a local URL that proxies it. */
     public String register(String url, String headersJson, boolean acceptSsl) {
         if (url == null || url.isEmpty()) return "";
-        Config config = new Config(url, parseHeaders(headersJson), acceptSsl);
+        Config config = new Config(url, parseHeaders(headersJson), acceptSsl, authorityOf(url));
         String id = Long.toHexString(random.nextLong() & 0x7fffffffffffffffL);
         configs.put(id, config);
         if (configs.size() > 600) trimConfigs();
@@ -267,10 +267,13 @@ public final class StreamProxy {
             }
 
             Request.Builder builder = new Request.Builder().url(target);
+            String targetAuthority = authorityOf(target);
             for (Map.Entry<String, String> entry : config.headers.entrySet()) {
                 String key = entry.getKey();
                 if (key == null || entry.getValue() == null) continue;
                 if (isSkippedHeader(key)) continue;
+                // A Host header from the API is bound to the manifest host; never reuse it on segment CDNs.
+                if ("host".equalsIgnoreCase(key) && !config.authority.equalsIgnoreCase(targetAuthority)) continue;
                 try {
                     builder.header(key, entry.getValue());
                 } catch (Exception ignored) {}
@@ -298,23 +301,29 @@ public final class StreamProxy {
             String contentType = response.header("Content-Type", "application/octet-stream");
             String lowerType = contentType == null ? "" : contentType.toLowerCase(Locale.US);
             String finalUrl = response.request().url().toString();
-            boolean playlist = lowerType.contains("mpegurl")
+            String finalLower = finalUrl.toLowerCase(Locale.US);
+            String targetLower = target.toLowerCase(Locale.US);
+            boolean candidate = lowerType.startsWith("text/")
+                    || lowerType.contains("mpegurl")
                     || lowerType.contains("m3u")
-                    || finalUrl.toLowerCase(Locale.US).contains(".m3u8")
-                    || target.toLowerCase(Locale.US).contains(".m3u8");
+                    || finalLower.contains(".m3u8")
+                    || targetLower.contains(".m3u8")
+                    || finalLower.contains(".css")
+                    || targetLower.contains(".css");
 
-            if (playlist && body != null && !"HEAD".equals(method)) {
-                String text = body.string();
-                if (!text.contains("#EXTM3U")) {
-                    playlist = false;
-                    writeUpstream(output, response, text.getBytes(StandardCharsets.UTF_8), "application/vnd.apple.mpegurl", true);
-                } else {
+            if (candidate && body != null && !"HEAD".equals(method) && body.contentLength() <= 6L * 1024 * 1024) {
+                byte[] payload = body.bytes();
+                String text = new String(payload, StandardCharsets.UTF_8);
+                if (text.contains("#EXTM3U")) {
                     String rewritten = rewritePlaylist(text, finalUrl, id);
                     writeUpstream(output, response, rewritten.getBytes(StandardCharsets.UTF_8), "application/vnd.apple.mpegurl", true);
+                } else {
+                    writeUpstream(output, response, payload, contentType, false);
                 }
             } else {
-                String outType = playlist ? "application/vnd.apple.mpegurl" : contentType;
-                writeStream(output, response, body, outType, playlist);
+                String outType = (lowerType.contains("mpegurl") || finalLower.contains(".m3u8") || targetLower.contains(".m3u8"))
+                        ? "application/vnd.apple.mpegurl" : contentType;
+                writeStream(output, response, body, outType, true);
             }
             output.flush();
             try { response.close(); } catch (Exception ignored) {}
@@ -386,7 +395,10 @@ public final class StreamProxy {
         head.append("HTTP/1.1 ").append(code).append(' ').append(reason(code)).append("\r\n");
         head.append("Content-Type: ").append(contentType).append("\r\n");
         head.append("Content-Length: ").append(payload.length).append("\r\n");
-        head.append("Cache-Control: no-store\r\n");
+        String contentRange = response.header("Content-Range");
+        if (contentRange != null) head.append("Content-Range: ").append(contentRange).append("\r\n");
+        head.append("Accept-Ranges: bytes\r\n");
+        if (cors) head.append("Cache-Control: no-store\r\n");
         head.append("Access-Control-Allow-Origin: *\r\n");
         head.append("Access-Control-Allow-Headers: *\r\n");
         head.append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n");
@@ -491,15 +503,26 @@ public final class StreamProxy {
         try { socket.close(); } catch (Exception ignored) {}
     }
 
+    private static String authorityOf(String url) {
+        try {
+            URL parsed = new URL(url);
+            return parsed.getAuthority() == null ? "" : parsed.getAuthority();
+        } catch (Exception error) {
+            return "";
+        }
+    }
+
     private static final class Config {
         final String url;
         final Map<String, String> headers;
         final boolean acceptSsl;
+        final String authority;
 
-        Config(String url, Map<String, String> headers, boolean acceptSsl) {
+        Config(String url, Map<String, String> headers, boolean acceptSsl, String authority) {
             this.url = url;
             this.headers = headers;
             this.acceptSsl = acceptSsl;
+            this.authority = authority == null ? "" : authority;
         }
     }
 }
