@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
                 root.addView(view, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 webView.setVisibility(View.GONE);
-                setImmersive(true);
+                applyImmersive(true);
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
 
@@ -128,7 +128,7 @@ public class MainActivity extends Activity {
                     try { customViewCallback.onCustomViewHidden(); } catch (Exception ignored) {}
                     customViewCallback = null;
                 }
-                setImmersive(false);
+                applyImmersive(false);
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
             }
 
@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
         } catch (ActivityNotFoundException ignored) {}
     }
 
-    private void setImmersive(boolean enabled) {
+    private void applyImmersive(boolean enabled) {
         immersive = enabled;
         View decor = getWindow().getDecorView();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setFullscreen(final boolean enabled) {
             runOnUiThread(() -> {
-                setImmersive(enabled);
+                applyImmersive(enabled);
                 setRequestedOrientation(enabled
                         ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         : ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
@@ -278,7 +278,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
-        if (immersive) setImmersive(true);
+        if (immersive) applyImmersive(true);
     }
 
     @Override
