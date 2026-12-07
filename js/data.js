@@ -163,6 +163,7 @@
         channel._order = index;
         channel._playable = (channel.streams || []).length > 0;
       });
+      F.groups?.build?.(state.channels);
     }
     if (!options.fromCache && (added || updated)) {
       state.dataRevision = (state.dataRevision || 0) + 1;
@@ -391,7 +392,10 @@
       return state.favorites.map((id) => findById(id)).filter(Boolean);
     }
     if (state.screen === 'channels') {
-      return state.channels.filter((channel) => state.category === 'all' || channel.categories.includes(state.category));
+      let list = state.channels;
+      if (state.group) list = list.filter((channel) => (channel.groups || []).includes(state.group));
+      if (state.category !== 'all') list = list.filter((channel) => channel.categories.includes(state.category));
+      return list;
     }
     return state.channels;
   }

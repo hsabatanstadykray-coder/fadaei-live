@@ -15,6 +15,8 @@
   ];
 
   const CATEGORY_ICONS = { all: 'grid', hot_now: 'flame', bein_sport: 'trophy', shahid: 'star', alwan: 'palette' };
+  const GROUP_PAGE = 10;
+  const GROUP_CHIP_LIMIT = 28;
 
   let observer = null;
   let featuredId = '';
@@ -125,6 +127,85 @@
     </div>`;
   }
 
+  function displayGroups() {
+    const groups = state.groups || [];
+    const list = groups.filter((group) => group.id !== 'misc' && group.count >= 2 && group.available > 0);
+    const misc = groups.find((group) => group.id === 'misc' && group.available > 0);
+    if (misc) list.push(misc);
+    return list;
+  }
+
+  function groupCard(group) {
+    if (!group) return '';
+    const logos = (group.channels || []).slice(0, 3).map((channel) => logoHTML(channel, 'group-logo')).join('');
+    return `<button class="group-card" data-action="group" data-id="${esc(group.id)}" aria-label="فتح قسم ${esc(group.title)}">
+      <span class="group-icon">${icon(group.icon || 'tv')}</span>
+      <span class="group-copy"><b>${esc(group.title)}</b><small>${formatNumber(group.count)} قناة${group.available ? ` • ${formatNumber(group.available)} متاحة` : ''}</small></span>
+      <span class="group-stack" aria-hidden="true">${logos}</span>
+      <span class="group-arrow">${icon('chevron')}</span>
+    </button>`;
+  }
+
+  function groupRailSection(group) {
+    const channels = (group.channels || []).slice(0, group.count <= 18 ? group.count : 14);
+    if (!channels.length) return '';
+    return `<section class="section group-rail" data-group="${esc(group.id)}">
+      ${sectionHead(group.title, group.icon || 'tv', `<button class="ghost-link" data-action="group" data-id="${esc(group.id)}">كل القنوات ${icon('chevron')}</button>`, formatNumber(group.count))}
+      <div class="rail">${channels.map(railCard).join('')}</div>
+    </section>`;
+  }
+
+  function renderGroupChips() {
+    const groups = displayGroups().filter((group) => group.id !== 'misc');
+    let visible = groups.slice(0, GROUP_CHIP_LIMIT);
+    if (state.group) {
+      const selected = groups.find((group) => group.id === state.group);
+      if (selected && !visible.includes(selected)) visible = [selected, ...visible];
+    }
+    const allChip = `<button class="chip ${!state.group ? 'active' : ''}" data-action="group" data-id="">كل الأقسام</button>`;
+    return allChip + visible.map((group) => `<button class="chip ${state.group === group.id ? 'active' : ''}" data-action="group" data-id="${esc(group.id)}">
+      ${esc(group.title)} <span>${formatNumber(group.count)}</span>
+    </button>`).join('');
+  }
+
+  function groupedViewActive() {
+    return Boolean(
+      state.grouped
+      && !state.group
+      && !state.query
+      && !state.letter
+      && !state.playableOnly
+      && !state.favoritesOnly
+      && state.category === 'all'
+      && state.sort === 'default'
+    );
+  }
+
+  function renderGroupSections() {
+    const groups = displayGroups();
+    const limit = Math.max(GROUP_PAGE, state.groupLimit || GROUP_PAGE);
+    const visible = groups.slice(0, limit);
+    let html = visible.map((group) => {
+      const channels = (group.channels || []).slice(0, group.count <= 18 ? group.count : 12);
+      if (!channels.length) return '';
+      return `<section class="group-section" data-section="${esc(group.id)}">
+        <div class="section-head group-head">
+          <div class="section-title">
+            <span class="section-icon">${icon(group.icon || 'tv')}</span>
+            <h2>${esc(group.title)}</h2>
+            <span class="section-count">${formatNumber(group.count)}</span>
+          </div>
+          <button class="ghost-link" data-action="group" data-id="${esc(group.id)}">عرض القسم ${icon('chevron')}</button>
+        </div>
+        <div class="rail">${channels.map(railCard).join('')}</div>
+      </section>`;
+    }).join('');
+    if (limit < groups.length) {
+      html += `<button class="btn wide load-more" data-action="load-groups">عرض أقسام أخرى ${icon('down')} <small>${formatNumber(groups.length - limit)} قسم متبقٍ</small></button>`;
+    }
+    return html;
+  }
+
   function featuredChannel() {
     if (featuredId) {
       const saved = F.data.findById(featuredId);
@@ -145,10 +226,13 @@
     const hero = featuredChannel();
     const recent = state.recent.map((id) => F.data.findById(id)).filter(Boolean).slice(0, 12);
     const hot = state.channels.filter((channel) => channel.categories.includes('hot_now') && (channel.streams || []).length).slice(0, 14);
-    const bein = state.channels.filter((channel) => channel.categories.includes('bein_sport') && (channel.streams || []).length).slice(0, 14);
     const favorites = state.favorites.map((id) => F.data.findById(id)).filter(Boolean).slice(0, 14);
     const suggestions = state.channels.filter((channel) => (channel.streams || []).length).slice(0, 12);
     const heroFav = hero && state.favorites.includes(hero.id);
+    const groupCards = F.groups?.featured?.(8) || [];
+    const groupRails = ['mbc', 'bein', 'sport']
+      .map((id) => state.groups.find((group) => group.id === id))
+      .filter((group, index, list) => group && list.indexOf(group) === index && (group.channels || []).length);
 
     const categoryCards = state.categories.map((category) => `
       <button class="cat-card cat-${esc(category.key)}" data-action="category" data-key="${esc(category.key)}">
@@ -195,6 +279,11 @@
         <div class="cat-grid">${categoryCards}</div>
       </section>
 
+      ${groupCards.length ? `<section class="section">
+        ${sectionHead('أقسام القنوات', 'layers', `<button class="ghost-link" data-action="nav" data-screen="channels">كل الأقسام ${icon('chevron')}</button>`)}
+        <div class="group-grid">${groupCards.map(groupCard).join('')}</div>
+      </section>` : ''}
+
       ${favorites.length ? `<section class="section">
         ${sectionHead('من مفضلتك', 'heart', `<button class="ghost-link" data-action="nav" data-screen="favorites">عرض الكل ${icon('chevron')}</button>`)}
         <div class="rail">${favorites.map(railCard).join('')}</div>
@@ -205,10 +294,7 @@
         <div class="rail">${hot.map(railCard).join('')}</div>
       </section>` : ''}
 
-      ${bein.length ? `<section class="section">
-        ${sectionHead('بي إن سبورت', 'trophy', `<button class="ghost-link" data-action="category" data-key="bein_sport">عرض الكل ${icon('chevron')}</button>`)}
-        <div class="rail">${bein.map(railCard).join('')}</div>
-      </section>` : ''}
+      ${groupRails.map(groupRailSection).join('')}
 
       <section class="section">
         ${sectionHead('القنوات', 'tv', `<button class="ghost-link" data-action="nav" data-screen="channels">فهرس كامل ${icon('chevron')}</button>`)}
@@ -242,7 +328,8 @@
     const playable = list.filter((channel) => (channel.streams || []).length > 0).length;
     const parts = [`${formatNumber(list.length)} قناة`];
     if (playable && playable !== list.length) parts.push(`${formatNumber(playable)} متاحة للتشغيل`);
-    if (state.category !== 'all' && state.screen === 'channels') parts.push(F.data.categoryTitle(state.category));
+    if (state.group) parts.push(F.groups?.byId?.(state.group)?.title || 'قسم');
+    else if (state.category !== 'all' && state.screen === 'channels') parts.push(F.data.categoryTitle(state.category));
     return parts.join(' • ');
   }
 
@@ -253,6 +340,19 @@
     const limit = Math.min(all.length, state.limit || PAGE_SIZE);
     const list = all.slice(0, limit);
     const summary = document.getElementById('resultCount');
+
+    if (groupedViewActive() && displayGroups().length) {
+      if (summary) summary.textContent = `${formatNumber(displayGroups().length)} قسم • ${formatNumber(all.length)} قناة`;
+      host.className = 'group-sections';
+      host.innerHTML = renderGroupSections();
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      return;
+    }
+
+    host.className = 'channel-grid';
     if (summary) summary.textContent = resultSummary(all);
 
     if (!list.length) {
@@ -298,14 +398,17 @@
   function renderChannels() {
     const sortLabel = currentSortLabel();
     const filterCount = Number(Boolean(state.playableOnly)) + Number(Boolean(state.favoritesOnly)) + Number(Boolean(state.letter));
+    const group = state.group ? F.groups?.byId?.(state.group) : null;
+    const title = group ? group.title : state.category === 'all' ? 'كل القنوات' : F.data.categoryTitle(state.category);
     const html = `
       <section class="page-head">
         <div>
-          <span class="eyebrow"><i class="pulse-dot"></i> دليل البث</span>
-          <h1>${state.category === 'all' ? 'كل القنوات' : esc(F.data.categoryTitle(state.category))}</h1>
+          <span class="eyebrow"><i class="pulse-dot"></i> ${group ? 'قسم القنوات' : 'دليل البث'}</span>
+          <h1>${esc(title)}</h1>
           <p id="resultCount" aria-live="polite"></p>
         </div>
         <div class="head-actions">
+          ${group ? `<button class="btn icon-text" data-action="group" data-id="">${icon('layers')} <span>كل الأقسام</span></button>` : ''}
           <button class="btn icon-text" data-action="open-sort">${icon('sort')} <span>${esc(sortLabel)}</span></button>
         </div>
       </section>
@@ -322,9 +425,11 @@
       </div>
 
       <div class="chips categories">${renderCategoryChips()}</div>
+      <div class="chips groups" aria-label="أقسام القنوات">${renderGroupChips()}</div>
 
       <div class="toolbar">
         <div class="filter-row">
+          ${!state.group ? `<button class="pill ${state.grouped ? 'active' : ''}" data-action="toggle-grouped">${icon('layers')} ${state.grouped ? 'عرض الأقسام' : 'عرض كقائمة'}</button>` : ''}
           <button class="pill ${state.playableOnly ? 'active' : ''}" data-action="toggle-filter" data-filter="playable">${icon('signal')} متاحة الآن</button>
           <button class="pill ${state.favoritesOnly ? 'active' : ''}" data-action="toggle-filter" data-filter="favorites">${icon('heart')} المفضلة</button>
           ${state.letter ? `<button class="pill active" data-action="letter" data-letter="">الحرف: ${esc(state.letter)} ${icon('close')}</button>` : ''}
@@ -433,7 +538,7 @@
       </section>
 
       <section class="settings-card about">
-        <div class="settings-head"><span class="settings-icon">${icon('info')}</span><div><b>عن فضائي</b><small>الإصدار 2.0.0</small></div></div>
+        <div class="settings-head"><span class="settings-icon">${icon('info')}</span><div><b>عن فضائي</b><small>الإصدار 2.1.0</small></div></div>
         <p>مشغّل ودليل قنوات عربي سريع، مع نسخة بيانات مدمجة تعمل دون اتصال وربط مباشر بمصدر القنوات.</p>
         <div class="about-list">
           <div><span>عدد القنوات</span><b>${formatNumber(state.channels.length)}</b></div>
@@ -448,7 +553,7 @@
         <p class="disclaimer">فضائي لا يستضيف أو يبث أي محتوى بنفسه؛ هو واجهة لعرض روابط متاحة من المصدر. الحقوق محفوظة لأصحاب القنوات ومزوّدي البث.</p>
       </section>
 
-      <footer class="page-footer"><p>صُنع بعناية لمشاهدة أسهل.</p><span class="footer-badge">فضائي 2.0.0</span></footer>`;
+      <footer class="page-footer"><p>صُنع بعناية لمشاهدة أسهل.</p><span class="footer-badge">فضائي 2.1.0</span></footer>`;
   }
 
   function render() {
@@ -481,6 +586,7 @@
       state.letter = '';
       state.playableOnly = false;
       state.favoritesOnly = false;
+      state.group = '';
     }
     if (screen === 'favorites') state.reorder = false;
     if (!options.keepScroll) window.scrollTo(0, 0);
@@ -510,6 +616,7 @@
       if (screen !== 'channels') {
         state.query = '';
         state.letter = '';
+        state.group = '';
       }
       render();
       window.scrollTo(0, 0);
@@ -522,6 +629,7 @@
     updateSourceUI();
     render();
     const result = await F.data.refresh({ silent: options.silent });
+    if (result.ok) F.groups?.build?.(state.channels);
     state.refreshing = false;
     updateSourceUI();
     render();
@@ -630,10 +738,18 @@
     if (!trigger) return;
     const action = trigger.dataset.action;
     switch (action) {
-      case 'nav':
+      case 'nav': {
         event.preventDefault();
-        navigate(trigger.dataset.screen || 'home');
+        const screen = trigger.dataset.screen || 'home';
+        if (screen === 'channels') {
+          state.group = '';
+          state.category = 'all';
+          state.grouped = true;
+          state.groupLimit = GROUP_PAGE;
+        }
+        navigate(screen);
         break;
+      }
       case 'play':
         returnScroll = window.scrollY;
         F.Player.open(trigger.dataset.id);
@@ -642,8 +758,35 @@
         event.stopPropagation();
         toggleFavorite(trigger.dataset.id);
         break;
+      case 'group': {
+        state.group = trigger.dataset.id || '';
+        state.category = 'all';
+        state.letter = '';
+        state.query = '';
+        state.playableOnly = false;
+        state.favoritesOnly = false;
+        state.grouped = true;
+        state.limit = PAGE_SIZE;
+        state.groupLimit = GROUP_PAGE;
+        if (state.screen !== 'channels') state.screen = 'channels';
+        navigate('channels');
+        break;
+      }
+      case 'toggle-grouped':
+        state.grouped = !state.grouped;
+        state.category = 'all';
+        state.group = '';
+        state.limit = PAGE_SIZE;
+        render();
+        break;
+      case 'load-groups':
+        state.groupLimit = (state.groupLimit || GROUP_PAGE) + GROUP_PAGE;
+        renderChannelResults();
+        break;
       case 'category':
         state.category = trigger.dataset.key || 'all';
+        state.group = '';
+        state.grouped = true;
         state.letter = '';
         state.limit = PAGE_SIZE;
         if (state.screen !== 'channels') state.screen = 'channels';
@@ -684,6 +827,8 @@
         state.playableOnly = false;
         state.favoritesOnly = false;
         state.category = 'all';
+        state.group = '';
+        state.grouped = true;
         state.limit = PAGE_SIZE;
         closeSheet();
         render();

@@ -777,6 +777,7 @@
     els.root.hidden = false;
     els.root.setAttribute('aria-hidden', 'false');
     document.body.classList.add('player-open');
+    Native.setPlayerActive(true);
     F.data.markRecent(channel.id);
     beginChannel();
     showControls(true);
@@ -1342,6 +1343,7 @@
       screen.orientation?.unlock?.();
     } catch {}
     Native.setFullscreen(false);
+    Native.setPlayerActive(false);
     Native.setKeepScreenOn(false);
     if ('mediaSession' in navigator) {
       try {

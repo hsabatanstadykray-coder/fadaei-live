@@ -28,6 +28,7 @@
     try {
       F.core.loadState();
       F.data.loadBundled();
+      F.groups.build(F.core.state.channels);
       F.Player.mount();
       F.ui.bind();
       F.ui.start();

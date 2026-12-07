@@ -1,5 +1,5 @@
 /* Fadaei Live service worker — app shell + offline fallback. */
-const VERSION = 'fadaei-v2.0.0';
+const VERSION = 'fadaei-v2.1.0';
 const SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const SHELL = [
   './assets/fonts/cairo-latin.woff2',
   './js/core.js',
   './js/data.js',
+  './js/groups.js',
   './js/player.js',
   './js/ui.js',
   './js/app.js',

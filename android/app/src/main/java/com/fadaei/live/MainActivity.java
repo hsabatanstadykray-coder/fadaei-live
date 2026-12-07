@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback customViewCallback;
     private ValueCallback<Uri[]> fileCallback;
     private boolean immersive = false;
+    private boolean playerActive = false;
     private static final int FILE_PICKER = 41;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -129,7 +130,9 @@ public class MainActivity extends Activity {
                     customViewCallback = null;
                 }
                 applyImmersive(false);
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+                setRequestedOrientation(playerActive
+                        ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                        : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             }
 
             @Override
@@ -210,12 +213,27 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setPlayerActive(final boolean active) {
+            runOnUiThread(() -> {
+                playerActive = active;
+                if (customView != null) return;
+                setRequestedOrientation(active
+                        ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                        : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            });
+        }
+
+        @JavascriptInterface
         public void setFullscreen(final boolean enabled) {
             runOnUiThread(() -> {
                 applyImmersive(enabled);
-                setRequestedOrientation(enabled
-                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        : ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+                if (enabled) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                } else if (customView == null) {
+                    setRequestedOrientation(playerActive
+                            ? ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                            : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                }
             });
         }
 

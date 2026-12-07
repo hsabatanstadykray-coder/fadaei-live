@@ -38,6 +38,10 @@
     resolved: new Map(),
     apiOnline: null,
     reorder: false,
+    groups: [],
+    group: '',
+    grouped: true,
+    groupLimit: 10,
   };
 
   /* ---------- storage ---------- */
@@ -245,6 +249,10 @@
     rotate: '<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 20v-5h5"/>',
     moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
     eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.8"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 4 5.7 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.7-4-9s1.5-6.5 4-9Z"/>',
+    music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    layers: '<path d="m12 3 9 4.8-9 4.8-9-4.8Z"/><path d="m3 12.2 9 4.8 9-4.8M3 16.4l9 4.8 9-4.8"/>',
     tv: '<rect x="2.5" y="7" width="19" height="13.5" rx="3"/><path d="m8 3 4 4 4-4"/>',
     home: '<path d="m3 10.5 9-7.5 9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
   };
@@ -328,6 +336,11 @@
     setKeepScreenOn(value) {
       try {
         native?.setKeepScreenOn?.(Boolean(value));
+      } catch {}
+    },
+    setPlayerActive(value) {
+      try {
+        native?.setPlayerActive?.(Boolean(value));
       } catch {}
     },
     openExternal(url) {
